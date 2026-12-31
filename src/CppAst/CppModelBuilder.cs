@@ -2473,7 +2473,15 @@ namespace CppAst
 
                 case CXTypeKind.CXType_ObjCObjectPointer:
                 case CXTypeKind.CXType_Pointer:
-                    return new CppPointerType(GetCppType(type.PointeeType.Declaration, type.PointeeType, parent, data)) { SizeOf = (int)type.SizeOf };
+                {
+                    var pointee = GetCppType(type.PointeeType.Declaration, type.PointeeType, parent, data);
+                    // The canonical ObjC object pointer for Class/id already denotes a handle.
+                    // A C pointer to that handle (Class * or id *) is still an extra indirection.
+                    if (type.kind == CXTypeKind.CXType_ObjCObjectPointer &&
+                        pointee is CppPrimitiveType { Kind: CppPrimitiveKind.ObjCClass or CppPrimitiveKind.ObjCObject })
+                        return pointee;
+                    return new CppPointerType(pointee) { SizeOf = (int)type.SizeOf };
+                }
 
                 case CXTypeKind.CXType_LValueReference:
                     return new CppReferenceType(GetCppType(type.PointeeType.Declaration, type.PointeeType, parent, data));

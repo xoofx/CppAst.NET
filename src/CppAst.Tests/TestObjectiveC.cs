@@ -37,6 +37,10 @@ public class TestObjectiveC : InlineTestBase
                 Assert.False(compilation.HasErrors);
                 Assert.AreEqual(0, compilation.Diagnostics.Messages.Count, "Parsing AppKit headers should not generate warnings");
                 Assert.IsTrue(compilation.System.Classes.Count > 1000);
+                var isa = compilation.System.Classes.Single(c => c.Name == "objc_object").Fields.Single(f => f.Name == "isa");
+                Assert.AreSame(CppPrimitiveType.ObjCClass, isa.Type.GetCanonicalType());
+                var getter = compilation.System.Classes.SelectMany(c => c.Functions).Single(f => f.Name == "classForPortCoder");
+                Assert.AreSame(CppPrimitiveType.ObjCClass, getter.ReturnType.GetCanonicalType());
             }, new()
             {
                 ParserKind = CppParserKind.ObjC,
@@ -100,6 +104,26 @@ public class TestObjectiveC : InlineTestBase
                 var service = compilation.Classes.Single(x => x.Name == "Service");
                 Assert.AreEqual("sendTo:", service.Functions[0].Name);
                 Assert.IsTrue(service.Functions[0].ReturnType.IsPointerToObjCType);
+            }, GetDefaultObjCOptions());
+    }
+
+    [Test]
+    public void TestClassPropertyRetainsExactlyOneHandle()
+    {
+        ParseAssert("""
+                    typedef struct objc_class *Class;
+                    @interface Service
+                    @property (readonly) Class _Nonnull classForPortCoder;
+                    - (void)getClasses:(Class _Nonnull * _Nonnull)classes;
+                    @end
+                    """, compilation =>
+            {
+                Assert.False(compilation.HasErrors);
+                var service = compilation.Classes.Single(x => x.Name == "Service");
+                var getter = service.Properties.Single().Getter;
+                Assert.AreSame(CppPrimitiveType.ObjCClass, getter.ReturnType.GetCanonicalType());
+                var parameter = service.Functions.Single(x => x.Name == "getClasses:").Parameters.Single();
+                Assert.IsTrue(parameter.Type.GetCanonicalType() is CppPointerType { ElementType: CppPrimitiveType { Kind: CppPrimitiveKind.ObjCClass } });
             }, GetDefaultObjCOptions());
     }
 
