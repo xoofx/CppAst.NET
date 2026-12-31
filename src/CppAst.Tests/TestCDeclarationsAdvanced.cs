@@ -9,6 +9,29 @@ namespace CppAst.Tests;
 public class TestCDeclarationsAdvanced : InlineTestBase
 {
     [Test]
+    public void DeclarationInfoPreservesMachOLinkerNames()
+    {
+        ParseAssert("""
+            extern int ordinary(void);
+            extern int renamed(int n) __asm__("_renamed$LEGACYMAC");
+            extern int version __asm__("_version_v2");
+            """, compilation =>
+        {
+            Assert.False(compilation.HasErrors);
+            var info = compilation.DeclarationInfo;
+            Assert.AreEqual("_ordinary", info[compilation.Functions[0]].MangledName);
+            Assert.AreEqual("renamed", compilation.Functions[1].Name);
+            Assert.AreEqual("_renamed$LEGACYMAC", info[compilation.Functions[1]].MangledName);
+            Assert.AreEqual("_version_v2", info[compilation.Fields.Single()].MangledName);
+        }, new CppParserOptions
+        {
+            ParserKind = CppParserKind.C,
+            ParseDeclarationInfo = true,
+            AdditionalArguments = { "--target=arm64-apple-macos26.0" },
+        });
+    }
+
+    [Test]
     public void TestCStorageQualifiersPointersBitFieldsFlexibleArraysAndCallbacks()
     {
         ParseAssert(@"

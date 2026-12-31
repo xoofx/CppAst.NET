@@ -762,7 +762,11 @@ namespace CppAst
                     RootCompilation.DeclarationInfoMap[cppDeclaration] = new CppDeclarationInfo(
                         CXUtil.GetCursorUsrString(cursor),
                         cursor.Availability is CXAvailabilityKind.CXAvailability_NotAvailable or CXAvailabilityKind.CXAvailability_NotAccessible,
-                        cursor.IsObjCOptional);
+                        cursor.IsObjCOptional)
+                    {
+                        MangledName = cursor.Kind is CXCursorKind.CXCursor_FunctionDecl or CXCursorKind.CXCursor_VarDecl
+                            ? CXUtil.GetCursorMangling(cursor) : string.Empty
+                    };
                 }
                 cppDeclaration.Comment = GetComment(cursor);
 

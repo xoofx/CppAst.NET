@@ -27,6 +27,12 @@ namespace CppAst
             return cursorUsrStr;
         }
 
+        public static string GetCursorMangling(CXCursor cursor)
+        {
+            using var mangling = cursor.Mangling;
+            return mangling.ToString();
+        }
+
         public static string GetCursorDisplayName(CXCursor cursor)
         {
             var cursorDisplayName = cursor.DisplayName;
