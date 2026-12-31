@@ -3,6 +3,8 @@
 // See license.txt file in the project root for full license information.
 
 using System;
+using System.Diagnostics;
+using System.Linq;
 
 namespace CppAst.Tests;
 
@@ -17,13 +19,23 @@ public class TestObjectiveC : InlineTestBase
             return;
         }
         
+        static string Xcrun(string arguments)
+        {
+            using var process = Process.Start(new ProcessStartInfo("xcrun", arguments) { RedirectStandardOutput = true });
+            var output = process.StandardOutput.ReadToEnd().Trim();
+            process.WaitForExit();
+            Assert.AreEqual(0, process.ExitCode, $"xcrun {arguments}");
+            return output;
+        }
+
+        var sdk = Environment.GetEnvironmentVariable("SDKROOT") ?? Xcrun("--sdk macosx --show-sdk-path");
         ParseAssert("""
                     #import <AppKit/AppKit.h>
                     """,
             compilation =>
             {
                 Assert.False(compilation.HasErrors);
-                Assert.AreEqual(0, compilation.Diagnostics.Messages.Count, "Parsing foundation headers should not generate warnings"); // No warnings
+                Assert.AreEqual(0, compilation.Diagnostics.Messages.Count, "Parsing AppKit headers should not generate warnings");
                 Assert.IsTrue(compilation.System.Classes.Count > 1000);
             }, new()
             {
@@ -36,13 +48,31 @@ public class TestObjectiveC : InlineTestBase
                 AdditionalArguments =
                 {
                     "-std=gnu11",
-                    "-isysroot", "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk",
-                    "-F", "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks",
-                    "-isystem", "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include",
-                    "-isystem", "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/clang/16/include",
+                    "-fblocks",
+                    "-isysroot", sdk,
+                    "-resource-dir", Xcrun("clang -print-resource-dir"),
                 }
             }
         );
+    }
+
+    [Test]
+    public void TestForwardReferencesAreNotDeclarations()
+    {
+        ParseAssert("""
+                    @class Payload;
+                    @protocol Delegate;
+                    _Static_assert(sizeof(void *) == 8, "pointer");
+                    @interface Service
+                    - (Payload *)sendTo:(id<Delegate>)target;
+                    @end
+                    """, compilation =>
+            {
+                Assert.AreEqual(0, compilation.Diagnostics.Messages.Count);
+                var service = compilation.Classes.Single(x => x.Name == "Service");
+                Assert.AreEqual("sendTo:", service.Functions[0].Name);
+                Assert.IsTrue(service.Functions[0].ReturnType.IsPointerToObjCType);
+            }, GetDefaultObjCOptions());
     }
 
     [Test]

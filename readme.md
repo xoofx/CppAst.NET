@@ -10,9 +10,9 @@ CppAst provides a C/C++ parser for header files with access to a managed AST mod
 
 ## Features
 
-- Compatible with `net8.0`
+- Compatible with `net10.0` and later
     - For `netstandard2.0` use `0.14.0` version.
-- Uses `Clang/libclang 21.1.8.x` through ClangSharp
+- Uses `Clang/libclang 23.1.5` through ClangSharp
 - Parses *in-memory* C/C++ text and C/C++ files from disk
 - Supports C, C++ and Objective-C language modes via `CppParserOptions.ParserKind`
 - Simple managed AST model with declarations for namespaces, classes/structs/unions, Objective-C interfaces, enums, fields/global variables, functions/methods, typedefs/using aliases and include directives

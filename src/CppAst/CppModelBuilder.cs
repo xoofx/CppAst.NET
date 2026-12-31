@@ -713,6 +713,11 @@ namespace CppAst
                     break;
 
                 case CXCursorKind.CXCursor_MacroExpansion:
+                // References are consumed when resolving bases, protocols and types.
+                // A static assertion has no declaration to export; Clang diagnoses failures.
+                case CXCursorKind.CXCursor_ObjCClassRef:
+                case CXCursorKind.CXCursor_ObjCProtocolRef:
+                case CXCursorKind.CXCursor_StaticAssert:
                 case CXCursorKind.CXCursor_FirstRef:
                 case CXCursorKind.CXCursor_ObjCIvarDecl:
                 case CXCursorKind.CXCursor_TemplateTypeParameter:
@@ -2463,6 +2468,8 @@ namespace CppAst
                     return new CppReferenceType(GetCppType(type.PointeeType.Declaration, type.PointeeType, parent, data));
 
                 case CXTypeKind.CXType_Record:
+                // Clang 23 exposes dependent template specializations without an Elaborated wrapper.
+                case CXTypeKind.CXType_Unexposed when cursor.Kind == CXCursorKind.CXCursor_ClassTemplate:
                     {
                         var cppClass = VisitClassDecl(cursor, data);
                         return TryCreateTemplateSpecializedClass(cppClass, cursor, type, data) ?? cppClass;
@@ -2527,6 +2534,9 @@ namespace CppAst
 
                 case CXTypeKind.CXType_Attributed:
                     return GetCppType(type.ModifiedType.Declaration, type.ModifiedType, parent, data);
+
+                case CXTypeKind.CXType_PredefinedSugar:
+                    return GetCppType(type.CanonicalType.Declaration, type.CanonicalType, parent, data);
 
                 case CXTypeKind.CXType_Auto:
                     return GetCppType(type.Declaration, type.Declaration.Type, parent, data);
