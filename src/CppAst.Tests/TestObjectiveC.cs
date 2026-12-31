@@ -57,6 +57,34 @@ public class TestObjectiveC : InlineTestBase
     }
 
     [Test]
+    public void TestDeclarationInfoIsOptionalAndDistinguishesSelectors()
+    {
+        const string source = """
+            @protocol Worker
+            - (void)run;
+            @optional
+            + (void)run;
+            @end
+            void unavailable(void) __attribute__((unavailable));
+            """;
+        var options = GetDefaultObjCOptions();
+        Assert.AreEqual(0, CppParser.Parse(source, options).DeclarationInfo.Count);
+        options.ParseDeclarationInfo = true;
+        ParseAssert(source, compilation =>
+        {
+            Assert.False(compilation.HasErrors);
+            var worker = compilation.Classes.Single(x => x.Name == "Worker");
+            var info = compilation.DeclarationInfo;
+            Assert.AreEqual("c:objc(pl)Worker", info[worker].Usr);
+            Assert.AreEqual("c:objc(pl)Worker(im)run", info[worker.Functions[0]].Usr);
+            Assert.False(info[worker.Functions[0]].IsObjCOptional);
+            Assert.AreEqual("c:objc(pl)Worker(cm)run", info[worker.Functions[1]].Usr);
+            Assert.True(info[worker.Functions[1]].IsObjCOptional);
+            Assert.True(info[compilation.Functions.Single()].IsUnavailable);
+        }, options);
+    }
+
+    [Test]
     public void TestForwardReferencesAreNotDeclarations()
     {
         ParseAssert("""

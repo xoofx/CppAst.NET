@@ -15,6 +15,7 @@ CppAst provides a C/C++ parser for header files with access to a managed AST mod
 - Uses `Clang/libclang 23.1.5` through ClangSharp
 - Parses *in-memory* C/C++ text and C/C++ files from disk
 - Supports C, C++ and Objective-C language modes via `CppParserOptions.ParserKind`
+- Set `CppParserOptions.ParseDeclarationInfo` to collect Clang symbol identifiers, target availability and optional Objective-C protocol members in `CppCompilation.DeclarationInfo`.
 - Simple managed AST model with declarations for namespaces, classes/structs/unions, Objective-C interfaces, enums, fields/global variables, functions/methods, typedefs/using aliases and include directives
 - Broad type system for primitive, record, enum, typedef, pointer, reference, array, function, block-function, qualified, template and unexposed/dependent types
 - C++ support for common class, inheritance, constructor/destructor, operator, conversion, friend, inline/final/defaulted/deleted, template and specialization metadata

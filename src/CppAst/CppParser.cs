@@ -144,6 +144,7 @@ namespace CppAst
                     AutoSquashTypedef = options.AutoSquashTypedef,
                     ParseMacros = options.ParseMacros,
                     ParseSystemIncludes = options.ParseSystemIncludes,
+                    ParseDeclarationInfo = options.ParseDeclarationInfo,
                     ParseTokenAttributeEnabled = options.ParseTokenAttributes,
                     ParseCommentAttributeEnabled = options.ParseCommentAttribute,
                 };

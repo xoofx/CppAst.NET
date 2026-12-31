@@ -53,6 +53,8 @@ namespace CppAst
 
         public bool ParseSystemIncludes { get; set; }
 
+        public bool ParseDeclarationInfo { get; set; }
+
         public bool ParseMacros { get; set; }
 
         public bool ParseTokenAttributeEnabled { get; set; }
@@ -753,6 +755,15 @@ namespace CppAst
 
             if (element is ICppDeclaration cppDeclaration)
             {
+                // A squashed typedef can share its declaration object with the underlying record.
+                // Keep the record's identity rather than overwriting it with the alias.
+                if (ParseDeclarationInfo && (cursor.Kind != CXCursorKind.CXCursor_TypedefDecl || element is CppTypedef))
+                {
+                    RootCompilation.DeclarationInfoMap[cppDeclaration] = new CppDeclarationInfo(
+                        CXUtil.GetCursorUsrString(cursor),
+                        cursor.Availability is CXAvailabilityKind.CXAvailability_NotAvailable or CXAvailabilityKind.CXAvailability_NotAccessible,
+                        cursor.IsObjCOptional);
+                }
                 cppDeclaration.Comment = GetComment(cursor);
 
                 var attrContainer = cppDeclaration as ICppAttributeContainer;

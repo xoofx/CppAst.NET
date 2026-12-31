@@ -2,6 +2,8 @@
 // Licensed under the BSD-Clause 2 license.
 // See license.txt file in the project root for full license information.
 
+using System.Collections.Generic;
+
 namespace CppAst
 {
     /// <summary>
@@ -23,6 +25,14 @@ namespace CppAst
         /// Gets the attached diagnostic messages.
         /// </summary>
         public CppDiagnosticBag Diagnostics { get; }
+
+        internal readonly Dictionary<ICppDeclaration, CppDeclarationInfo> DeclarationInfoMap = new();
+
+        /// <summary>
+        /// Metadata for declarations visited with <see cref="CppParserOptions.ParseDeclarationInfo"/> enabled.
+        /// Synthesized elements and declarations without a corresponding cursor can have no entry.
+        /// </summary>
+        public IReadOnlyDictionary<ICppDeclaration, CppDeclarationInfo> DeclarationInfo => DeclarationInfoMap;
 
         /// <summary>
         /// Gets the final input header text used by this compilation.

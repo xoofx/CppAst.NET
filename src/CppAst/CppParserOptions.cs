@@ -93,6 +93,12 @@ namespace CppAst
         public bool ParseSystemIncludes { get; set; }
 
         /// <summary>
+        /// Collect Clang symbol identifiers and availability in <see cref="CppCompilation.DeclarationInfo"/>.
+        /// Disabled by default to avoid retaining identifiers for every declaration.
+        /// </summary>
+        public bool ParseDeclarationInfo { get; set; }
+
+        /// <summary>
         /// Gets or sets a boolean indicating whether to parse meta attributes. Default is <c>false</c>
         /// </summary>
         public bool ParseTokenAttributes { get; set; }
